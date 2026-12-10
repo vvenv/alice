@@ -57,7 +57,7 @@ export function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="text-ink/60">
                 <span className="block text-ink/40">邮箱</span>
-                <span className="font-medium text-ink">vvenvw[at]gmail.com</span>
+                <span className="font-medium text-ink">me[at]wenfu.dev</span>
               </li>
               <li className="text-ink/60">
                 <span className="block text-ink/40">开源代码</span>

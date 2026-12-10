@@ -38,4 +38,4 @@
 ## 联系
 
 - GitHub Issues: https://github.com/vvenv/alice/issues
-- 邮箱: vvenvw[at]gmail.com
+- 邮箱: me[at]wenfu.dev
