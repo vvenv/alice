@@ -41,8 +41,8 @@ export function JsonLd() {
     image: OG_IMAGE_URL,
     author: {
       "@type": "Organization",
-      name: "vvenv",
-      url: GITHUB_URL,
+      name: "wenfu.dev",
+      url: "https://wenfu.dev",
       sameAs: [GITHUB_URL],
     },
     featureList: [

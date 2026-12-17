@@ -40,8 +40,8 @@ source "$ROOT/scripts/lib/log.sh"
 source "$ROOT/scripts/lib/prompt-menu.sh"
 LOG_TAG=alice
 
-PACKAGE=com.vvenv.alice
-ACTIVITY=com.vvenv.alice.MainActivity
+PACKAGE=dev.wenfu.alice
+ACTIVITY=dev.wenfu.alice.MainActivity
 SERIAL="${ANDROID_SERIAL:-${SERIAL:-}}"
 
 VERSION_ROOT="$ROOT"

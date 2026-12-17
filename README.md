@@ -6,7 +6,7 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Website](https://img.shields.io/badge/官网-alice.wenfu.dev-E5397B)](https://alice.wenfu.dev)
 
-英文单词听写应用，Flutter 实现，支持 Android / iOS / Web。
+英文单词听写应用，Flutter 实现，支持 Android / iOS / macOS / Web。
 
 官网与下载：**<https://alice.wenfu.dev>**
 
@@ -180,7 +180,7 @@ aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk | head
 - **启动 Activity 在 `classes.dex` 里**。manifest 写的是相对类名 `.MainActivity`，
   它按 gradle 的 namespace 解析。如果 Kotlin 源码的包名对不上，编译期毫无征兆，
   R8 还会把这个「没人引用」的类删掉，装到手机上必然闪退。0.6.2 就栽在这里。
-- 包名 `com.vvenv.alice`、应用名「Alice 听写」、版本号与 `pubspec.yaml` 一致
+- 包名 `dev.wenfu.alice`、应用名「Alice 听写」、版本号与 `pubspec.yaml` 一致
 - 六个权限齐全：INTERNET / CAMERA / RECORD_AUDIO / MODIFY_AUDIO_SETTINGS /
   FOREGROUND_SERVICE / FOREGROUND_SERVICE_MEDIA_PLAYBACK
 - 分享意图在合并后的 manifest 里（`aapt2 dump xmltree --file AndroidManifest.xml <apk> | grep SEND`）——
@@ -206,7 +206,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64
 │   ├── models/             # 数据模型
 │   └── theme/              # 配色与设计 token
 ├── test/                   # 单元 + widget 测试，golden/ 是行为基线
-├── android/ ios/ web/      # 平台目录，由 scripts/bootstrap.sh 生成并配置
+├── android/ ios/ macos/ web/  # 平台目录，由 scripts/bootstrap.sh 生成并配置
 ├── assets/
 │   ├── data/               # library.json、ecdict-meta.json（生成物，打进包）
 │   ├── fonts/ sounds/      # 打进包
@@ -242,7 +242,7 @@ pnpm fonts:subset    # 全量思源宋体 → assets/fonts/web/（仅 Web 发版
 pnpm icons:build     # 需要 Pillow
 ```
 
-平台目录（`android/`、`ios/`、`web/`）需要重新生成时走 bootstrap，**不要**直接跑
+平台目录（`android/`、`ios/`、`macos/`、`web/`）需要重新生成时走 bootstrap，**不要**直接跑
 `flutter create` —— 包名、权限、应用名、图标都得再写回去：
 
 ```bash
@@ -297,16 +297,16 @@ Android 侧靠 manifest 的 `ACTION_SEND` intent-filter + `MainActivity.kt` 接�
 签名配置），是另一件事，没做 —— `lib/services/share_intake.dart` 在 iOS 上
 拿不到通道，当作没有分享。
 
-### 6. 包名不能改
+### 6. 包名
 
 `scripts/bootstrap.sh` 把 applicationId / bundleIdentifier 固定成
-`com.vvenv.alice`，与 Expo 版一致。**改了包名就是另一个沙箱**，
-`lib/services/legacy_migration_io.dart` 会读不到任何东西，从老版本升上来的
-用户，错词本 / 历史 / 收藏全部丢失。
+`dev.wenfu.alice`。旧包名 `com.vvenv.alice` 已弃用，新包装上后是另一个应用沙箱。
 
 ### 7. 正式签名要本地 keystore
 
 `android/app/build.gradle.kts` 在存在 `android/key.properties` 时用正式签名，否则 release 仍走 debug 签名（方便 `flutter run --release`）。`pnpm release:android` 只打并上传 arm64-v8a。上架商店之前请在本机放好 keystore 与 `key.properties`（均已 gitignore）。
+
+macOS 走 Mac App Store：bundle id `dev.wenfu.alice`，沙盒 + 网络客户端 / 相机 / 用户自选文件。本机调试：`flutter run -d macos --dart-define=ZHIPU_API_KEY=...`。提交需要 Apple Distribution 证书和 App Store Connect 里的 Mac 应用记录；Developer ID 证书只能做商店外分发。隐私政策页：`https://alice.wenfu.dev/privacy/`。
 
 ## 环境相关的坑（本机踩过，换机器不一定有）
 
@@ -343,4 +343,4 @@ Android 侧靠 manifest 的 `ACTION_SEND` intent-filter + `MainActivity.kt` 接�
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 vvenv
+[MIT](LICENSE) © 2026 wenfu.dev

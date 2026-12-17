@@ -126,7 +126,7 @@ void main() {
       expect(manifest, contains('android:mimeType="text/plain"'));
 
       final activity = File(
-        'android/app/src/main/kotlin/com/vvenv/alice/MainActivity.kt',
+        'android/app/src/main/kotlin/dev/wenfu/alice/MainActivity.kt',
       ).readAsStringSync();
       expect(activity, contains('ACTION_SEND'));
       expect(activity, contains('takeSharedText'));
@@ -141,10 +141,49 @@ void main() {
       }
     });
 
-    test('包名固定为 com.vvenv.alice', () {
+    test('包名固定为 dev.wenfu.alice', () {
       final gradle = File('android/app/build.gradle.kts').readAsStringSync();
-      expect(gradle, contains('applicationId = "com.vvenv.alice"'),
-          reason: '改了包名就是另一个沙箱，老用户的数据全部读不到');
+      expect(gradle, contains('applicationId = "dev.wenfu.alice"'));
+      expect(gradle, contains('namespace = "dev.wenfu.alice"'));
+    });
+  });
+
+  group('macOS 上架', () {
+    test('bundle id、沙盒与隐私用途说明齐全', () {
+      final info =
+          File('macos/Runner/Configs/AppInfo.xcconfig').readAsStringSync();
+      expect(info, contains('PRODUCT_BUNDLE_IDENTIFIER = dev.wenfu.alice'));
+      expect(info, contains('PRODUCT_NAME = Alice'));
+      expect(info, contains('PRODUCT_COPYRIGHT = Copyright © 2026 wenfu.dev. All rights reserved.'));
+
+      final release =
+          File('macos/Runner/Release.entitlements').readAsStringSync();
+      expect(release, contains('com.apple.security.app-sandbox'));
+      expect(release, contains('com.apple.security.network.client'));
+      expect(release, contains('com.apple.security.device.camera'));
+      expect(release, contains('com.apple.security.files.user-selected.read-only'));
+
+      final plist = File('macos/Runner/Info.plist').readAsStringSync();
+      expect(plist, contains('Alice 听写'));
+      expect(plist, contains('NSCameraUsageDescription'));
+      expect(plist, contains('NSPhotoLibraryUsageDescription'));
+      expect(plist, contains('ITSAppUsesNonExemptEncryption'));
+
+      expect(
+        File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png')
+            .existsSync(),
+        isTrue,
+        reason: 'Mac App Store 需要 1024 图标，跑一次 pnpm icons:build',
+      );
+      expect(
+        File('website/public/privacy/index.html').existsSync(),
+        isTrue,
+        reason: 'App Store 需要可公开访问的隐私政策页',
+      );
+      expect(
+        File('website/public/privacy/index.html').readAsStringSync(),
+        contains('由 wenfu.dev 提供'),
+      );
     });
   });
 

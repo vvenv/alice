@@ -60,6 +60,15 @@ export function Footer() {
                 <span className="font-medium text-ink">me[at]wenfu.dev</span>
               </li>
               <li className="text-ink/60">
+                <span className="block text-ink/40">隐私政策</span>
+                <a
+                  href="/privacy/"
+                  className="font-medium text-ink transition-colors hover:text-rose"
+                >
+                  alice.wenfu.dev/privacy
+                </a>
+              </li>
+              <li className="text-ink/60">
                 <span className="block text-ink/40">开源代码</span>
                 <a
                   href="https://github.com/vvenv/alice"

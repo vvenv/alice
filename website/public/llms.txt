@@ -38,4 +38,5 @@
 ## 联系
 
 - GitHub Issues: https://github.com/vvenv/alice/issues
+- 隐私政策: https://alice.wenfu.dev/privacy/
 - 邮箱: me[at]wenfu.dev

@@ -16,6 +16,7 @@
                                               ic_launcher_round.xml
     android/app/src/main/res/values/colors.xml
     ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-*.png
+    macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_*.png
     web/favicon.png
     web/icons/Icon-{192,512}.png、Icon-maskable-{192,512}.png
 
@@ -144,6 +145,24 @@ def gen_ios(icon: Image.Image) -> None:
         write(resized(opaque, round(base * scale)), appicon / filename)
 
 
+def gen_macos(icon: Image.Image) -> None:
+    print("macOS:")
+    appicon = ROOT / "macos/Runner/Assets.xcassets/AppIcon.appiconset"
+    contents = json.loads((appicon / "Contents.json").read_text(encoding="utf-8"))
+    # Mac App Store 同样不接受带 alpha 的图标。
+    opaque = icon.convert("RGB")
+    written: set[str] = set()
+
+    for entry in contents["images"]:
+        filename = entry.get("filename")
+        if not filename or filename in written:
+            continue
+        base = float(entry["size"].split("x")[0])
+        scale = int(entry["scale"].rstrip("x"))
+        write(resized(opaque, round(base * scale)), appicon / filename)
+        written.add(filename)
+
+
 def gen_web(icon: Image.Image, adaptive: Image.Image) -> None:
     print("Web:")
     web = ROOT / "web"
@@ -166,6 +185,7 @@ def main() -> None:
 
     gen_android(icon, adaptive)
     gen_ios(icon)
+    gen_macos(icon)
     gen_web(icon, adaptive)
 
     print("\n完成。记得把生成的图标一起提交。")

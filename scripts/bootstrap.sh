@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
-# 生成并配置 Flutter 平台目录（android/ ios/ web/）。
+# 生成并配置 Flutter 平台目录（android/ ios/ macos/ web/）。
 #
 # `flutter create .` 只会补出缺失的平台脚手架，不动已有的 lib/ 与 assets/。
 # 之后这个脚本把应用身份与权限写回去 —— 这些是 flutter create 不知道的：
 #
-#   - applicationId / bundleIdentifier 保持 com.vvenv.alice
-#     ★ 这一条是硬要求：包名变了就是另一个 app 沙箱，
-#       lib/services/legacy_migration_io.dart 将读不到老的 Expo 版
-#       AsyncStorage，老用户的错词本 / 历史 / 收藏会全部丢失。
-#       （Expo 实现本身已经删了，见 tag rn-final；但用户手机上还装着它。）
+#   - applicationId / bundleIdentifier 保持 dev.wenfu.alice
 #   - 应用名「Alice 听写」
 #   - Android 权限：CAMERA / RECORD_AUDIO / MODIFY_AUDIO_SETTINGS /
 #     FOREGROUND_SERVICE / FOREGROUND_SERVICE_MEDIA_PLAYBACK / INTERNET
 #   - iOS：相机与相册用途说明、后台音频
+#   - macOS：同一 bundle id、沙盒、相机与相册用途说明
 #
 # 幂等：可以重复执行。
 #
@@ -23,7 +20,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-APP_ID="com.vvenv.alice"
+APP_ID="dev.wenfu.alice"
 APP_NAME="Alice 听写"
 
 error() { echo "ERROR: $*" >&2; exit 1; }
@@ -39,7 +36,7 @@ for f in .gitignore analysis_options.yaml; do
   [ -f "$f" ] && cp "$f" "$BACKUP/"
 done
 
-flutter create . --org com.vvenv --project-name alice_dictation --platforms=android,ios,web
+flutter create . --org dev.wenfu --project-name alice_dictation --platforms=android,ios,macos,web
 
 for f in .gitignore analysis_options.yaml; do
   [ -f "$BACKUP/$f" ] && cp "$BACKUP/$f" "$f"
@@ -56,16 +53,16 @@ GRADLE="android/app/build.gradle.kts"
 [ -f "$GRADLE" ] || error "找不到 android/app/build.gradle[.kts]"
 
 step "Android: applicationId → $APP_ID"
-# flutter create 按 --org + --project-name 拼出 com.vvenv.alice_dictation，
-# 改回历史包名，这样才算同一个 app 的升级，老数据也才读得到。
-perl -0pi -e "s/com\.vvenv\.alice_dictation/$APP_ID/g" "$GRADLE"
-perl -0pi -e "s/com\.vvenv\.alice_dictation/$APP_ID/g" \
+# flutter create 按 --org + --project-name 拼出 dev.wenfu.alice_dictation，
+# 改回仓库固定包名。
+perl -0pi -e "s/dev\.wenfu\.alice_dictation/$APP_ID/g" "$GRADLE"
+perl -0pi -e "s/dev\.wenfu\.alice_dictation/$APP_ID/g" \
   android/app/src/main/AndroidManifest.xml 2>/dev/null || true
 
 step "Android: MainActivity 包名 → $APP_ID"
 # 光改 gradle 的 namespace 不够。manifest 里写的是相对类名 .MainActivity，
-# 按 namespace 解析成 com.vvenv.alice.MainActivity，而 flutter create 把类生成
-# 在 com.vvenv.alice_dictation 下 —— 两边对不上。编译期没人管，R8 还会因为
+# 按 namespace 解析成 dev.wenfu.alice.MainActivity，而 flutter create 把类生成
+# 在 dev.wenfu.alice_dictation 下 —— 两边对不上。编译期没人管，R8 还会因为
 # 没有 keep 规则指向真实类而把它连同 FlutterActivity 一起删掉，于是 release
 # 包一启动就 ClassNotFoundException 闪退。Kotlin 的包名和目录必须一起搬。
 KOTLIN_ROOT="android/app/src/main/kotlin"
@@ -182,7 +179,7 @@ PLIST="ios/Runner/Info.plist"
 [ -f "$PLIST" ] || error "找不到 $PLIST"
 
 step "iOS: bundle id → $APP_ID"
-perl -0pi -e "s/com\.vvenv\.alice_dictation/$APP_ID/g" \
+perl -0pi -e "s/dev\.wenfu\.alice_dictation/$APP_ID/g; s/dev\\.wenfu\\.aliceDictation/$APP_ID/g" \
   ios/Runner.xcodeproj/project.pbxproj
 
 step "iOS: 用途说明与后台音频"
@@ -208,6 +205,49 @@ fi
 if ! /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" | grep -q audio; then
   /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string audio" "$PLIST"
 fi
+
+# --- macOS ----------------------------------------------------------------
+
+MAC_INFO="macos/Runner/Configs/AppInfo.xcconfig"
+MAC_PLIST="macos/Runner/Info.plist"
+[ -f "$MAC_INFO" ] || error "找不到 $MAC_INFO"
+[ -f "$MAC_PLIST" ] || error "找不到 $MAC_PLIST"
+
+step "macOS: bundle id → $APP_ID"
+# flutter create 会写成 dev.wenfu.aliceDictation，并在重新生成时改回去。
+perl -0pi -e "s/dev\\.wenfu\\.aliceDictation/$APP_ID/g; s/dev\\.wenfu\\.alice_dictation/$APP_ID/g" \
+  macos/Runner.xcodeproj/project.pbxproj \
+  macos/Runner/Configs/AppInfo.xcconfig
+perl -pi -e "s/^PRODUCT_BUNDLE_IDENTIFIER = .*/PRODUCT_BUNDLE_IDENTIFIER = $APP_ID/" \
+  "$MAC_INFO"
+perl -pi -e "s/^PRODUCT_NAME = .*/PRODUCT_NAME = Alice/" "$MAC_INFO"
+perl -pi -e "s/^PRODUCT_COPYRIGHT = .*/PRODUCT_COPYRIGHT = Copyright © 2026 wenfu.dev. All rights reserved./" \
+  "$MAC_INFO"
+if ! grep -q '^DEVELOPMENT_TEAM =' "$MAC_INFO"; then
+  printf '\nDEVELOPMENT_TEAM = 8959NWYUM9\n' >> "$MAC_INFO"
+fi
+
+step "macOS: 显示名与用途说明"
+/usr/libexec/PlistBuddy -c \
+  "Set :CFBundleDisplayName $APP_NAME" "$MAC_PLIST" 2>/dev/null || \
+  /usr/libexec/PlistBuddy -c \
+    "Add :CFBundleDisplayName string $APP_NAME" "$MAC_PLIST"
+/usr/libexec/PlistBuddy -c \
+  "Set :NSCameraUsageDescription 用于拍摄单词图片进行 OCR 识别" "$MAC_PLIST" 2>/dev/null || \
+  /usr/libexec/PlistBuddy -c \
+    "Add :NSCameraUsageDescription string 用于拍摄单词图片进行 OCR 识别" "$MAC_PLIST"
+/usr/libexec/PlistBuddy -c \
+  "Set :NSPhotoLibraryUsageDescription 用于从相册选取单词图片进行 OCR 识别" "$MAC_PLIST" 2>/dev/null || \
+  /usr/libexec/PlistBuddy -c \
+    "Add :NSPhotoLibraryUsageDescription string 用于从相册选取单词图片进行 OCR 识别" "$MAC_PLIST"
+/usr/libexec/PlistBuddy -c \
+  "Set :LSApplicationCategoryType public.app-category.education" "$MAC_PLIST" 2>/dev/null || \
+  /usr/libexec/PlistBuddy -c \
+    "Add :LSApplicationCategoryType string public.app-category.education" "$MAC_PLIST"
+/usr/libexec/PlistBuddy -c \
+  "Set :ITSAppUsesNonExemptEncryption false" "$MAC_PLIST" 2>/dev/null || \
+  /usr/libexec/PlistBuddy -c \
+    "Add :ITSAppUsesNonExemptEncryption bool false" "$MAC_PLIST"
 
 # --- 收尾自检 --------------------------------------------------------------
 

@@ -83,8 +83,8 @@ bash scripts/rn-golden/generate.sh rn-final   # 对齐迁移那一刻的实现
 
 ## 老数据迁移
 
-**这是包名不能改的唯一原因。** 手机上装着的老版本包名是 `com.vvenv.alice`，
-Flutter 版沿用它才算同一个 app 的升级，才读得到老沙箱里的数据。
+迁移当时沿用了老版本包名 `com.vvenv.alice`，这样才读得到老沙箱里的数据。
+后来包名改为 `dev.wenfu.alice`，不再要求与 Expo 版兼容。
 
 `lib/services/legacy_migration_io.dart` 在首次启动时把 AsyncStorage 的数据搬进
 `shared_preferences`：
@@ -105,10 +105,11 @@ Flutter 版沿用它才算同一个 app 的升级，才读得到老沙箱里的�
 - **音频会话**：`audio_session` 对应 RN 版 `setAudioModeAsync` 的静音键仍出声 /
   后台播放 / 不混音。
 - **真机闪退**：manifest 的 `.MainActivity` 按 gradle namespace 解析成
-  `com.vvenv.alice.MainActivity`，而 `flutter create --project-name
+  当时的 `com.vvenv.alice.MainActivity`，而 `flutter create --project-name
   alice_dictation` 把类生成在 `com.vvenv.alice_dictation` 下。编译期毫无征兆，
   R8 还把这个「没人引用」的类连同 `FlutterActivity` 一起删了 —— 0.6.2 的
   `classes.dex` 只有 354 KB，一个 `com/vvenv/*` 都不剩。详见 README「出包自检」。
+  现在 Kotlin 包名是 `dev.wenfu.alice`。
 - **应用图标**：`flutter create` 铺的是 Flutter 自带的蓝色 F。
   `scripts/gen-icons.py` 从 `assets/icons/` 重新生成整套，规则沿用 expo prebuild
   当年那一套，图标与老版本逐像素一致。

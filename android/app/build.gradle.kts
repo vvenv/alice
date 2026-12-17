@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.vvenv.alice"
+    namespace = "dev.wenfu.alice"
     compileSdk = flutter.compileSdkVersion
     // flutter.ndkVersion 是 28.2.13676358（即 r28c），本机那份是残缺的空目录，
     // AGP 因此每次都要重下约 1GB —— 在这里的网络下必然挂死。
@@ -28,7 +28,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vvenv.alice"
+        applicationId = "dev.wenfu.alice"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

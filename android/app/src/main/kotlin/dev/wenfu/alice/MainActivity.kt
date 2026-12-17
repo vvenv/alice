@@ -1,4 +1,4 @@
-package com.vvenv.alice
+package dev.wenfu.alice
 
 import android.content.Intent
 import android.net.Uri

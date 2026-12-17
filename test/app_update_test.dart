@@ -36,7 +36,7 @@ void main() {
     await Prefs.remove('alice_update_skipped_build');
     PackageInfo.setMockInitialValues(
       appName: 'Alice',
-      packageName: 'com.vvenv.alice',
+      packageName: 'dev.wenfu.alice',
       version: '0.9.0',
       buildNumber: '22',
       buildSignature: '',
