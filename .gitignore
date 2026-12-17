@@ -70,6 +70,8 @@ pnpm-debug.log*
 
 # Local-only (secrets / internal notes — never commit)
 CODE.md
+docs/*.local.md
+docs/mac-screenshots.local/
 .trae/
 .claude/
 
